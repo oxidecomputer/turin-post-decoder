@@ -7,29 +7,33 @@
 use std::env;
 use std::process;
 
-use turin_post_decoder::decode;
+use turin_post_decoder::Decoder;
 
 fn main() {
     let args: Vec<String> = env::args().collect();
-    if args.len() != 2 {
-        eprintln!("usage: turin-post-decoder <code>");
+    if args.len() < 2 {
+        eprintln!("usage: turin-post-decoder <code>...");
         eprintln!(
             "  code: a 32-bit POST code in hex (e.g. 0xea00e001 or ea00e001)"
         );
+        eprintln!("  several codes are decoded as a sequence, in order");
         process::exit(1);
     }
 
-    let input =
-        args[1].trim().trim_start_matches("0x").trim_start_matches("0X");
-    let code = match u32::from_str_radix(input, 16) {
-        Ok(v) => v,
-        Err(e) => {
-            eprintln!("error: invalid hex value '{}': {}", args[1], e);
-            process::exit(1);
-        }
-    };
+    let mut decoder = Decoder::new();
+    for arg in &args[1..] {
+        let input =
+            arg.trim().trim_start_matches("0x").trim_start_matches("0X");
+        let code = match u32::from_str_radix(input, 16) {
+            Ok(v) => v,
+            Err(e) => {
+                eprintln!("error: invalid hex value '{arg}': {e}");
+                process::exit(1);
+            }
+        };
 
-    for line in decode(code).lines() {
-        println!("{line}");
+        for line in decoder.decode(code).lines() {
+            println!("{line}");
+        }
     }
 }
